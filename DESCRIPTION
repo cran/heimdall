@@ -1,6 +1,6 @@
 Package: heimdall
 Title: Drift Adaptable Models
-Version: 1.2.707
+Version: 1.2.727
 Authors@R: 
   c(
     person(given = "Lucas", family = "Tavares", role = c("aut"), email = "lucas.giusti@eic.cefet-rj.br"),
@@ -21,14 +21,15 @@ License: MIT + file LICENSE
 URL: https://cefet-rj-dal.github.io/heimdall/,
         https://github.com/cefet-rj-dal/heimdall
 Encoding: UTF-8
-RoxygenNote: 7.3.2
-Imports: stats, caret, daltoolbox, ggplot2, reticulate, pROC, car
+RoxygenNote: 7.3.3
+Imports: stats, caret, daltoolbox, ggplot2, Metrics, reticulate, pROC,
+        car
 Config/reticulate: list( packages = list( list(package = "scipy"),
         list(package = "torch"), list(package = "pandas"), list(package
         = "numpy"), list(package = "matplotlib"), list(package =
         "scikit-learn") ) )
 NeedsCompilation: no
-Packaged: 2025-05-13 05:24:37 UTC; gpca
+Packaged: 2026-03-10 18:09:07 UTC; gpca
 Author: Lucas Tavares [aut],
   Leonardo Carvalho [aut],
   Rodrigo Machado [aut],
@@ -40,4 +41,4 @@ Author: Lucas Tavares [aut],
   CEFET/RJ [cph]
 Maintainer: Eduardo Ogasawara <eogasawara@ieee.org>
 Repository: CRAN
-Date/Publication: 2025-05-13 05:40:02 UTC
+Date/Publication: 2026-03-10 18:40:02 UTC
