@@ -6,37 +6,45 @@
 \usage{
 dfr_aedd(
   encoding_size,
-  ae_class = autoenc_encode_decode,
-  batch_size = 32,
-  num_epochs = 1000,
-  learning_rate = 0.001,
+  ae_class = NULL,
+  ae_params = list(batch_size = 32, num_epochs = 1000, learning_rate = 0.001,
+    error_function = "mae"),
   window_size = 100,
-  monitoring_step = 1700,
+  window_type = "sliding",
+  monitoring_step = floor(window_size/2),
   criteria = "mann_whitney",
   alpha = 0.01,
-  reporting = FALSE
+  threshold = 0.01,
+  column_threshold = NULL,
+  target_feat = NULL
 )
 }
 \arguments{
 \item{encoding_size}{Encoding Size}
 
-\item{ae_class}{Autoencoder Class}
+\item{ae_class}{Autoencoder constructor. When \code{NULL} (the default),
+\code{daltoolboxdp::autoenc_ed} is used, which requires the suggested package
+\code{daltoolboxdp} and its Python backend.}
 
-\item{batch_size}{Batch Size for batch learning}
+\item{ae_params}{Named list of arguments forwarded to \code{ae_class}, plus \code{error_function}, which selects how the reconstruction error is summarised. One of \code{"mae"} (default) or \code{"rmse"}.}
 
-\item{num_epochs}{Number of Epochs for training}
+\item{window_size}{Number of most recent rows kept by the detector. The
+oldest half is the reference window and the newest half the recent window.}
 
-\item{learning_rate}{Learning Rate}
+\item{window_type}{Window policy. \code{"sliding"} (default) keeps at most \code{window_size} rows, so both halves move with the stream. \code{"anchored"} keeps every row, which pins the reference half to the beginning of the stream and makes memory grow with the stream length.}
 
-\item{window_size}{Size of the most recent data to be used}
+\item{monitoring_step}{Number of rows between two consecutive checks. The
+default checks twice per window.}
 
-\item{monitoring_step}{The number of rows that the drifter waits to be is updated}
+\item{criteria}{The method used to check for a drift. One of \code{"mann_whitney"} (default), \code{"kolmogorov_smirnov"}, \code{"levene"}, \code{"psi"}, \code{"parametric_threshold"}, \code{"nonparametric_threshold"} or \code{"diff_threshold"}.}
 
-\item{criteria}{The method to be used to check if there is a drift. May be mann_whitney (default), kolmogorov_smirnov, levene, parametric_threshold, nonparametric_threshold}
+\item{alpha}{Significance level of the hypothesis-test criteria (\code{"mann_whitney"}, \code{"kolmogorov_smirnov"} and \code{"levene"}).}
 
-\item{alpha}{The significance threshold for the statistical test used in criteria}
+\item{threshold}{Drift threshold of the \code{"psi"} and \code{"diff_threshold"} criteria, compared directly against the divergence or the median error difference. It is a raw threshold, not a probability.}
 
-\item{reporting}{If TRUE, some data are returned as norm_x_oh, drift_input, hist_proj, and recent_proj.}
+\item{column_threshold}{\code{NULL} (the default) or a proportion between 0 and 1. When set, the criterion is evaluated separately on every monitored column (one per latent dimension for an encoder, a single one for an encoder-decoder), and a drift is signalled only when the proportion of columns flagged as changed is strictly greater than \code{column_threshold}. For example, with \code{column_threshold = 0.5}, 3 changed columns out of 5 (60\%) signal a drift. The hypothesis tests flag a column when its uncorrected p-value is below \code{alpha}.}
+
+\item{target_feat}{Names of the columns to be monitored. \code{NULL} (the default) monitors every numeric column.}
 }
 \value{
 \code{dfr_aedd} object
@@ -44,9 +52,31 @@ dfr_aedd(
 \description{
 AEDD is an unsupervised multivariate detector that compares reconstruction errors produced by an autoencoder on reference and recent windows. Because it monitors changes in the input distribution rather than classifier performance, this implementation is primarily aimed at \strong{virtual concept drift}. The method follows Kaminskyi, Li, and Muller (2022) \url{doi:10.1109/ICDMW58026.2022.00109}.
 }
+\details{
+The autoencoder expects inputs in the \verb{[0, 1]} range. Values
+outside that range are clipped to it, and the detector warns the first time
+this happens, so the data should be normalized beforehand (for example with
+\code{daltoolbox::minmax()}). \code{ae_class} must be a constructor accepting the
+arguments \code{input_size} and \code{encoding_size} plus the entries of \code{ae_params},
+whose objects implement \code{fit()} and \code{transform()}.
+
+The autoencoder is trained on the reference window the first time the
+window is full, and again after every drift or whenever new columns appear.
+
+With an encoder-decoder, the reconstruction error of each row is summarised
+into a single value, so every criterion sees one column. With an encoder,
+the latent representation is monitored directly and there is one column per
+latent dimension (\code{encoding_size}).
+
+When \code{column_threshold} is \code{NULL}, the hypothesis-test criteria
+(\code{"mann_whitney"}, \code{"kolmogorov_smirnov"} and \code{"levene"}) test every column
+and combine the per-column p-values with a Bonferroni correction, instead of
+pooling all columns into a single sample.
+}
 \examples{
-#See an example of using `dfr_aedd` at this
-#https://github.com/cefet-rj-dal/heimdall/blob/main/multivariate/dfr_aedd.md
+# Training an autoencoder is too slow for an inline example. A rendered
+# walkthrough is available at
+# https://github.com/cefet-rj-dal/heimdall/blob/main/examples/1_detection/dfr_aedd.md
 }
 \references{
 Kaminskyi, D., Li, B., and Muller, E. (2022). Reconstruction-based unsupervised drift detection over multivariate streaming data. In \emph{2022 IEEE International Conference on Data Mining Workshops (ICDMW)}. \url{doi:10.1109/ICDMW58026.2022.00109}
